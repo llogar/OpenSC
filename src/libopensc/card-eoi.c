@@ -424,6 +424,23 @@ static int eoi_pin_cmd(struct sc_card *card, struct sc_pin_cmd_data *data)
 		data->pin2.len = pin2_len;
 	}
 
+	/* CHANGE REFERENCE DATA on eOI assumes that the old PIN has already been
+	 * verified in the current PACE secure-messaging session. pkcs15-tool passes
+	 * the old PIN as pin1, so establish PACE and verify it here when needed. */
+	if (data->cmd == SC_PIN_CMD_CHANGE && card->sm_ctx.sm_mode == SM_MODE_NONE) {
+		int saved_cmd = data->cmd;
+		r = eoi_sm_open(card);
+		if (r != SC_SUCCESS)
+			LOG_FUNC_RETURN(card->ctx, r);
+		if (!data->pin1.len)
+			LOG_FUNC_RETURN(card->ctx, SC_ERROR_INVALID_ARGUMENTS);
+		data->cmd = SC_PIN_CMD_VERIFY;
+		r = sc_get_iso7816_driver()->ops->pin_cmd(card, data);
+		data->cmd = saved_cmd;
+		if (r != SC_SUCCESS)
+			LOG_FUNC_RETURN(card->ctx, r);
+	}
+
 	/* CHANGE PIN command does not send the old PIN as it should already be verified */
 	if (data->cmd == SC_PIN_CMD_CHANGE)
 		data->pin1.len = 0;

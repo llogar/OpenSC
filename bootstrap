@@ -1,3 +1,4 @@
 #!/bin/sh
 
 autoreconf --verbose --install --force
+grep -q '^ID=ubuntu$' /etc/os-release && echo "./configure --prefix=/usr --libdir=/usr/lib/$(uname -m)-linux-gnu --sysconfdir=/etc/opensc --enable-openssl --enable-sm --enable-openpace"

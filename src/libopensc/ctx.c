@@ -413,6 +413,8 @@ load_parameters(sc_context_t *ctx, scconf_block *block, struct _sc_ctx_options *
 	else if (ctx->debug && !ctx->debug_file)   {
 		sc_ctx_log_to_file(ctx, NULL);
 	}
+	if (ctx->apdu_filename == NULL && scconf_get_str(block, "apdu_file", NULL) != NULL)
+		ctx->apdu_filename = strdup(scconf_get_str(block, "apdu_file", NULL));
 
 	if (scconf_get_bool (block, "disable_popups",
 				ctx->flags & SC_CTX_FLAG_DISABLE_POPUPS))

@@ -21,6 +21,11 @@ app default {
 	#
 	# debug_file = @DEBUG_FILE@;
 
+	# The file to which raw apdu data wi be written
+	#
+	# Default: none
+	# apdu_file = /tmp/apdu.log;
+
 	# PKCS#15 initialization / personalization
 	# profiles directory for pkcs15-init.
 	# Default: @PROFILE_DIR_DEFAULT@

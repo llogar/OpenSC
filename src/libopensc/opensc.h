@@ -873,6 +873,7 @@ typedef struct sc_context {
 
 	FILE *debug_file;
 	char *debug_filename;
+	const char *apdu_filename;
 	char *preferred_language;
 
 	list_t readers;

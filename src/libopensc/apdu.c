@@ -363,6 +363,39 @@ sc_single_transmit(struct sc_card *card, struct sc_apdu *apdu)
 	if (card->reader->ops->transmit == NULL)
 		LOG_TEST_RET(card->ctx, SC_ERROR_NOT_SUPPORTED, "cannot transmit APDU");
 
+	if (ctx->apdu_filename != NULL && apdu->cla != 0x0C) {
+		FILE *fh = fopen(ctx->apdu_filename, "a");
+		if (fh != NULL) {
+			fprintf(fh, "\n--> %02X %02X %02X %02X", (unsigned char)apdu->cla, (unsigned char)apdu->ins, (unsigned char)apdu->p1, (unsigned char)apdu->p2);
+			if (apdu->cse == SC_APDU_CASE_1) {
+				/* NOP */
+			} else if (apdu->cse == SC_APDU_CASE_2_SHORT) {
+				fprintf(fh, " %02X", (unsigned char)apdu->resplen);
+			} else if (apdu->cse == SC_APDU_CASE_3_SHORT) {
+				if (apdu->datalen == 0 || apdu->data == NULL) {
+					fprintf(fh, "Invalid SC_APDU_CASE_3_SHORT apdu");
+				} else {
+					fprintf(fh, " %02X", (unsigned char)apdu->datalen);
+					for (size_t n = 0; n < apdu->datalen; n++)
+						fprintf(fh, " %02X", ((unsigned char *)apdu->data)[n]);
+				}
+			} else if (apdu->cse == SC_APDU_CASE_4_SHORT) {
+				if (apdu->datalen == 0 || apdu->data == NULL) {
+					fprintf(fh, "Invalid SC_APDU_CASE_4_SHORT apdu");
+				} else {
+					fprintf(fh, " %02X", (unsigned char)apdu->datalen);
+					for (size_t n = 0; n < apdu->datalen; n++)
+						fprintf(fh, " %02X", ((unsigned char *)apdu->data)[n]);
+					fprintf(fh, " %02X", (unsigned char)apdu->resplen);
+				}
+			} else {
+				fprintf(fh, "Invalid SC_APDU_CASE");
+			}
+			fprintf(fh, "\n");
+			fclose(fh);
+		}
+	}
+
 	sc_log(ctx, "CLA:%X, INS:%X, P1:%X, P2:%X, data(%zu) %p",
 			apdu->cla, apdu->ins, apdu->p1, apdu->p2, apdu->datalen, apdu->data);
 #ifdef ENABLE_SM
@@ -512,6 +545,17 @@ sc_transmit(sc_card_t *card, sc_apdu_t *apdu)
 
 	r = sc_single_transmit(card, apdu);
 	LOG_TEST_RET(ctx, r, "transmit APDU failed");
+
+	if (ctx->apdu_filename != NULL && apdu->cla != 0x0C) {
+		FILE *fh = fopen(ctx->apdu_filename, "a");
+		if (fh != NULL) {
+			fprintf(fh, "<--");
+			for (size_t n = 0; n < apdu->resplen; n++)
+				fprintf(fh, " %02X", ((unsigned char *)apdu->resp)[n]);
+			fprintf(fh, " %02X %02X\n", (unsigned char)apdu->sw1, (unsigned char)apdu->sw2);
+			fclose(fh);
+		}
+	}
 
 	/* ok, the APDU was successfully transmitted. Now we have two special cases:
 	 * 1. the card returned 0x6Cxx: in this case APDU will be re-transmitted with Le set to SW2
